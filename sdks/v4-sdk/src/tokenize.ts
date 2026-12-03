@@ -17,21 +17,21 @@ export interface KittycornDeployment {
 /** Current Kittycorn deployment. Legacy rebasing deployments are intentionally unsupported. */
 export const KITTYCORN_BASE_SEPOLIA: KittycornDeployment = {
   chainId: ChainId.BASE_SEPOLIA,
-  bank: '0x421Cb4490c79727EC961c8fD214a98474425BDdE',
-  router: '0xEd7BE201640f0A06dEfE6f13E6da1905137CC9e1',
-  quoter: '0xB6b03E004E784E0DFc0109Dd506eDf81db37a241',
+  bank: '0x8Cf7f40D360a0dba7895365d3a63e16C20991c76',
+  router: '0x7e1Db7803379744b3c452630daDAD3D513A54f96',
+  quoter: '0x6432A625FD92cdEDD1021e2354a59d0d89A5c86C',
   tokens: [
     {
       underlying: new Token(84532, '0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f', 6, 'USDC'),
-      tokenize: new Token(84532, '0x9fFfc7710Fd0Df623A4007904516Db6B323710a7', 6, 'tUSDC'),
+      tokenize: new Token(84532, '0x752b93A7E89aB4B20bfC99B0d914546849A1D67c', 6, 'tUSDC'),
     },
     {
       underlying: new Token(84532, '0x0a215D8ba66387DCA84B284D18c3B4ec3de6E54a', 6, 'USDT'),
-      tokenize: new Token(84532, '0xAf6adc15309E143De39D3Ae8b9Ed2f829e9B0bf2', 6, 'tUSDT'),
+      tokenize: new Token(84532, '0x097900840f7884055c0A3C33dA0eAf0a03d706a2', 6, 'tUSDT'),
     },
     {
       underlying: new Token(84532, '0x4200000000000000000000000000000000000006', 18, 'WETH'),
-      tokenize: new Token(84532, '0x54270025deF2F08333cFBb8a68D9A94b6Ac20f20', 18, 'tWETH'),
+      tokenize: new Token(84532, '0xBe211B055b1B6bde8cf12b1f6bBaC940ECe8aFD6', 18, 'tWETH'),
     },
   ],
 }
