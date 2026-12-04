@@ -15,7 +15,10 @@ export interface KittycornDeployment {
   lens: string
   /** KittycornMigrator: moves Uniswap V2/V3 liquidity into a Kittycorn position. */
   migrator: string
+  /** KittycornRouter, the V4 action router that converts Tokenize hops. */
   router: string
+  /** Universal Router that funds the action router through Permit2 or native ETH. */
+  universalRouter: string
   quoter: string
   tokens: KittycornTokenizePair[]
 }
@@ -28,6 +31,7 @@ export const KITTYCORN_BASE_SEPOLIA: KittycornDeployment = {
   lens: '0x989bA19363abF69F4AabB1e7dBd7DC389743C965',
   migrator: '0x1397FF278D7f21F836018Fb5853579911E08B2b5',
   router: '0x7e1Db7803379744b3c452630daDAD3D513A54f96',
+  universalRouter: '0xeD64CADdf2A3Db80e519F61590511bF22e2fBCb0',
   quoter: '0x6432A625FD92cdEDD1021e2354a59d0d89A5c86C',
   tokens: [
     {
