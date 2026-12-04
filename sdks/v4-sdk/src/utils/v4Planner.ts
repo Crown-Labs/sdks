@@ -61,8 +61,17 @@ export enum Actions {
   SWEEP = 0x14,
 
   // for wrapping/unwrapping native
-  // WRAP = 0x15,
+  WRAP = 0x15,
   UNWRAP = 0x16,
+
+  // Kittycorn: take a Tokenize currency as shares instead of redeeming it to the underlying
+  TAKE_IN_KIND = 0x80,
+  // Kittycorn PositionManager: the same parameters as the upstream action, with limits in underlying units
+  // for a Tokenize currency (maximum underlying in, minimum underlying out)
+  MINT_POSITION_UL = 0x81,
+  INCREASE_LIQUIDITY_UL = 0x82,
+  DECREASE_LIQUIDITY_UL = 0x83,
+  BURN_POSITION_UL = 0x84,
 }
 
 export enum Subparser {
@@ -124,38 +133,50 @@ const SWAP_EXACT_OUT_SINGLE_STRUCT = SWAP_EXACT_OUT_SINGLE_STRUCT_V2_0
 const SWAP_EXACT_OUT_STRUCT = SWAP_EXACT_OUT_STRUCT_V2_0
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
+const INCREASE_LIQUIDITY_PARAMS: readonly ParamType[] = [
+  { name: 'tokenId', type: 'uint256' },
+  { name: 'liquidity', type: 'uint256' },
+  { name: 'amount0Max', type: 'uint128' },
+  { name: 'amount1Max', type: 'uint128' },
+  { name: 'hookData', type: 'bytes' },
+]
+
+const DECREASE_LIQUIDITY_PARAMS: readonly ParamType[] = [
+  { name: 'tokenId', type: 'uint256' },
+  { name: 'liquidity', type: 'uint256' },
+  { name: 'amount0Min', type: 'uint128' },
+  { name: 'amount1Min', type: 'uint128' },
+  { name: 'hookData', type: 'bytes' },
+]
+
+const MINT_POSITION_PARAMS: readonly ParamType[] = [
+  { name: 'poolKey', type: POOL_KEY_STRUCT, subparser: Subparser.PoolKey },
+  { name: 'tickLower', type: 'int24' },
+  { name: 'tickUpper', type: 'int24' },
+  { name: 'liquidity', type: 'uint256' },
+  { name: 'amount0Max', type: 'uint128' },
+  { name: 'amount1Max', type: 'uint128' },
+  { name: 'owner', type: 'address' },
+  { name: 'hookData', type: 'bytes' },
+]
+
+const BURN_POSITION_PARAMS: readonly ParamType[] = [
+  { name: 'tokenId', type: 'uint256' },
+  { name: 'amount0Min', type: 'uint128' },
+  { name: 'amount1Min', type: 'uint128' },
+  { name: 'hookData', type: 'bytes' },
+]
+
 export const V4_BASE_ACTIONS_ABI_DEFINITION: { [key in Actions]: readonly ParamType[] } = {
   // Liquidity commands
-  [Actions.INCREASE_LIQUIDITY]: [
-    { name: 'tokenId', type: 'uint256' },
-    { name: 'liquidity', type: 'uint256' },
-    { name: 'amount0Max', type: 'uint128' },
-    { name: 'amount1Max', type: 'uint128' },
-    { name: 'hookData', type: 'bytes' },
-  ],
-  [Actions.DECREASE_LIQUIDITY]: [
-    { name: 'tokenId', type: 'uint256' },
-    { name: 'liquidity', type: 'uint256' },
-    { name: 'amount0Min', type: 'uint128' },
-    { name: 'amount1Min', type: 'uint128' },
-    { name: 'hookData', type: 'bytes' },
-  ],
-  [Actions.MINT_POSITION]: [
-    { name: 'poolKey', type: POOL_KEY_STRUCT, subparser: Subparser.PoolKey },
-    { name: 'tickLower', type: 'int24' },
-    { name: 'tickUpper', type: 'int24' },
-    { name: 'liquidity', type: 'uint256' },
-    { name: 'amount0Max', type: 'uint128' },
-    { name: 'amount1Max', type: 'uint128' },
-    { name: 'owner', type: 'address' },
-    { name: 'hookData', type: 'bytes' },
-  ],
-  [Actions.BURN_POSITION]: [
-    { name: 'tokenId', type: 'uint256' },
-    { name: 'amount0Min', type: 'uint128' },
-    { name: 'amount1Min', type: 'uint128' },
-    { name: 'hookData', type: 'bytes' },
-  ],
+  [Actions.INCREASE_LIQUIDITY]: INCREASE_LIQUIDITY_PARAMS,
+  [Actions.DECREASE_LIQUIDITY]: DECREASE_LIQUIDITY_PARAMS,
+  [Actions.MINT_POSITION]: MINT_POSITION_PARAMS,
+  [Actions.BURN_POSITION]: BURN_POSITION_PARAMS,
+  [Actions.MINT_POSITION_UL]: MINT_POSITION_PARAMS,
+  [Actions.INCREASE_LIQUIDITY_UL]: INCREASE_LIQUIDITY_PARAMS,
+  [Actions.DECREASE_LIQUIDITY_UL]: DECREASE_LIQUIDITY_PARAMS,
+  [Actions.BURN_POSITION_UL]: BURN_POSITION_PARAMS,
 
   // Swapping commands
   [Actions.SWAP_EXACT_IN_SINGLE]: [
@@ -205,6 +226,12 @@ export const V4_BASE_ACTIONS_ABI_DEFINITION: { [key in Actions]: readonly ParamT
     { name: 'currency', type: 'address' },
     { name: 'recipient', type: 'address' },
   ],
+  [Actions.TAKE_IN_KIND]: [
+    { name: 'currency', type: 'address' },
+    { name: 'recipient', type: 'address' },
+    { name: 'amount', type: 'uint256' },
+  ],
+  [Actions.WRAP]: [{ name: 'amount', type: 'uint256' }],
   [Actions.UNWRAP]: [{ name: 'amount', type: 'uint256' }],
 }
 
@@ -287,6 +314,16 @@ export class V4Planner {
   addTake(currency: Currency, recipient: string, amount?: BigNumber): V4Planner {
     const takeAmount = amount ?? FULL_DELTA_AMOUNT
     this.addAction(Actions.TAKE, [currencyAddress(currency), recipient, takeAmount])
+    return this
+  }
+
+  addTakeInKind(currency: Currency, recipient: string, amount?: BigNumber): V4Planner {
+    this.addAction(Actions.TAKE_IN_KIND, [currencyAddress(currency), recipient, amount ?? FULL_DELTA_AMOUNT])
+    return this
+  }
+
+  addWrap(amount: BigNumber): V4Planner {
+    this.addAction(Actions.WRAP, [amount])
     return this
   }
 

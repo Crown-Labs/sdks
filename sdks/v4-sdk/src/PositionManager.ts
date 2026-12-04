@@ -13,6 +13,7 @@ import {
   CANNOT_BURN,
   NATIVE_NOT_SET,
   NO_SQRT_PRICE,
+  UNDERLYING_LIMITS_MIGRATE,
   ONE,
   OPEN_DELTA,
   PositionFunctions,
@@ -80,6 +81,18 @@ export interface CommonAddLiquidityOptions {
    * The optional permit2 batch permit parameters for spending token0 and token1
    */
   batchPermit?: BatchPermitOptions
+
+  /**
+   * Kittycorn: encode MINT_POSITION_UL / INCREASE_LIQUIDITY_UL with these maximums instead of the
+   * share-denominated maximums derived from slippageTolerance. A Tokenize currency's maximum is in its
+   * underlying; a plain currency's is in its own units. The caller applies its own slippage to them.
+   */
+  underlyingAmountsMax?: UnderlyingAmounts
+}
+
+export interface UnderlyingAmounts {
+  amount0: BigintIsh
+  amount1: BigintIsh
 }
 
 /**
@@ -100,6 +113,13 @@ export interface RemoveLiquiditySpecificOptions {
    * The optional permit of the token ID being exited, in case the exit transaction is being sent by an account that does not own the NFT
    */
   permit?: NFTPermitOptions
+
+  /**
+   * Kittycorn: encode DECREASE_LIQUIDITY_UL / BURN_POSITION_UL with these minimums instead of the
+   * share-denominated minimums derived from slippageTolerance. A Tokenize currency's minimum is in its
+   * underlying; a plain currency's is in its own units. The caller applies its own slippage to them.
+   */
+  underlyingAmountsMin?: UnderlyingAmounts
 }
 
 export interface CollectSpecificOptions {
@@ -248,8 +268,11 @@ export abstract class V4PositionManager {
       NATIVE_NOT_SET
     )
 
-    // adjust for slippage
-    const maximumAmounts = position.mintAmountsWithSlippage(options.slippageTolerance)
+    const underlyingMax = options.underlyingAmountsMax
+    invariant(!(underlyingMax && isMint(options) && options.migrate), UNDERLYING_LIMITS_MIGRATE)
+
+    // adjust for slippage, unless the caller gives underlying maximums
+    const maximumAmounts = underlyingMax ?? position.mintAmountsWithSlippage(options.slippageTolerance)
     const amount0Max = toHex(maximumAmounts.amount0)
     const amount1Max = toHex(maximumAmounts.amount1)
 
@@ -267,7 +290,9 @@ export abstract class V4PositionManager {
     // mint
     if (isMint(options)) {
       const recipient: string = validateAndParseAddress(options.recipient)
-      planner.addMint(
+      const addMint = underlyingMax ? planner.addMintUnderlying : planner.addMint
+      addMint.call(
+        planner,
         position.pool,
         position.tickLower,
         position.tickUpper,
@@ -279,7 +304,8 @@ export abstract class V4PositionManager {
       )
     } else {
       // increase
-      planner.addIncrease(options.tokenId, position.liquidity, amount0Max, amount1Max, options.hookData)
+      const addIncrease = underlyingMax ? planner.addIncreaseUnderlying : planner.addIncrease
+      addIncrease.call(planner, options.tokenId, position.liquidity, amount0Max, amount1Max, options.hookData)
     }
 
     let value: string = toHex(0)
@@ -341,6 +367,7 @@ export abstract class V4PositionManager {
     const planner = new V4PositionPlanner()
 
     const tokenId = toHex(options.tokenId)
+    const underlyingMin = options.underlyingAmountsMin
 
     if (options.burnToken) {
       // if burnToken is true, the specified liquidity percentage must be 100%
@@ -359,9 +386,13 @@ export abstract class V4PositionManager {
         )
       }
 
-      // slippage-adjusted amounts derived from current position liquidity
-      const { amount0: amount0Min, amount1: amount1Min } = position.burnAmountsWithSlippage(options.slippageTolerance)
-      planner.addBurn(tokenId, amount0Min, amount1Min, options.hookData)
+      if (underlyingMin) {
+        planner.addBurnUnderlying(tokenId, underlyingMin.amount0, underlyingMin.amount1, options.hookData)
+      } else {
+        // slippage-adjusted amounts derived from current position liquidity
+        const { amount0: amount0Min, amount1: amount1Min } = position.burnAmountsWithSlippage(options.slippageTolerance)
+        planner.addBurn(tokenId, amount0Min, amount1Min, options.hookData)
+      }
     } else {
       // construct a partial position with a percentage of liquidity
       const partialPosition = new Position({
@@ -374,12 +405,13 @@ export abstract class V4PositionManager {
       // If the partial position has liquidity=0, this is a collect call and collectCallParameters should be used
       invariant(JSBI.greaterThan(partialPosition.liquidity, ZERO), ZERO_LIQUIDITY)
 
-      // slippage-adjusted underlying amounts
-      const { amount0: amount0Min, amount1: amount1Min } = partialPosition.burnAmountsWithSlippage(
-        options.slippageTolerance
-      )
+      // slippage-adjusted amounts, unless the caller gives underlying minimums
+      const { amount0: amount0Min, amount1: amount1Min } =
+        underlyingMin ?? partialPosition.burnAmountsWithSlippage(options.slippageTolerance)
 
-      planner.addDecrease(
+      const addDecrease = underlyingMin ? planner.addDecreaseUnderlying : planner.addDecrease
+      addDecrease.call(
+        planner,
         tokenId,
         partialPosition.liquidity.toString(),
         amount0Min.toString(),
