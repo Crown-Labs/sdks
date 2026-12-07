@@ -38,6 +38,7 @@ export const NATIVE_NOT_SET = 'NATIVE_NOT_SET'
 export const ZERO_LIQUIDITY = 'ZERO_LIQUIDITY'
 export const NO_SQRT_PRICE = 'NO_SQRT_PRICE'
 export const CANNOT_BURN = 'CANNOT_BURN'
+export const UNDERLYING_LIMITS_MIGRATE = 'UNDERLYING_LIMITS_MIGRATE'
 
 /**
  * Function fragments that exist on the PositionManager contract.
