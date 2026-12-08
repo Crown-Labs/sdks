@@ -13,8 +13,8 @@ import { Multicall } from './multicall'
 import { BigNumber } from '@ethersproject/bignumber'
 import { Actions, V4BaseActionsParser, V4Planner, V4RouterAction } from './utils'
 
-const tUSDC = new Token(84532, '0x752b93A7E89aB4B20bfC99B0d914546849A1D67c', 6, 'tUSDC')
-const tWETH = new Token(84532, '0xBe211B055b1B6bde8cf12b1f6bBaC940ECe8aFD6', 18, 'tWETH')
+const tUSDC = new Token(84532, '0x952E7D89639433d0Ba55Eb6691a40dA24E50fB80', 6, 'tUSDC')
+const tWETH = new Token(84532, '0x51d038233600bF873533893fDcdce08FabCCC627', 18, 'tWETH')
 const ether = Ether.onChain(84532)
 
 const pool = new Pool(tUSDC, tWETH, FeeAmount.LOW, 10, EMPTY_HOOK, SQRT_PRICE_1_1.toString(), 0, 0, [])
