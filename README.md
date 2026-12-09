@@ -18,6 +18,8 @@ bun run g:pack
 
 When upgrading from 2.0.4, applications that construct a `KittycornDeployment` object (including test fixtures) must supply `positionManager`, `lens`, `migrator`, and `universalRouter`. Applications reading `KITTYCORN_BASE_SEPOLIA` receive all four addresses directly.
 
+When upgrading from 2.0.6, applications that construct a `KittycornDeployment` object must also supply `strategies` (an empty array is valid). `KITTYCORN_BASE_SEPOLIA.strategies` lists the three strategy vaults deployed on December 8, 2026, and `getStrategyVault(chainId, vault)` looks one up by its share token address.
+
 ## Packages and release
 
 The following six `@kittycorn-labs` packages share a single version and are released in dependency order:

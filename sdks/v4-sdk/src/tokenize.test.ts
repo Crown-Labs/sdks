@@ -3,6 +3,7 @@ import { TickMath } from '@kittycorn-labs/v3-sdk'
 import { Pool } from './entities'
 import {
   getKittycornDeployment,
+  getStrategyVault,
   getSupportTokenizeByUnderlying,
   getSupportUnderlyingByTokenize,
   getTokenizePairs,
@@ -47,6 +48,38 @@ describe('tokenize lookups on a registered chain', () => {
       expect(getSupportUnderlyingByTokenize(BASE_SEPOLIA, token)).toBeUndefined()
       expect(getSupportTokenizeByUnderlying(BASE_SEPOLIA, token)).toBeUndefined()
     }
+  })
+})
+
+describe('strategy vaults', () => {
+  test('each vault is registered with its strategy account, policy, deposit asset and market token', () => {
+    expect(
+      registry.strategies.map((s) => [s.vault.symbol, s.policy, s.asset.symbol, s.market.symbol, s.vault.decimals])
+    ).toEqual([
+      ['kcETHHEDGE', 'downtrend-hedge', 'USDC', 'WETH', 12],
+      ['kcETHLONG', 'trend-long', 'USDC', 'WETH', 12],
+      ['kcETHHOLD', 'hold', 'USDT', 'WETH', 12],
+    ])
+    const addresses = registry.strategies.flatMap((s) => [s.vault.address, s.strategy])
+    expect(new Set(addresses.map((a) => a.toLowerCase())).size).toBe(6)
+  })
+
+  test('deposit assets and market tokens are registered underlyings', () => {
+    for (const { asset, market } of registry.strategies) {
+      expect(getSupportTokenizeByUnderlying(BASE_SEPOLIA, asset)).toBeDefined()
+      expect(getSupportTokenizeByUnderlying(BASE_SEPOLIA, market)).toBeDefined()
+    }
+  })
+
+  test('a vault is found by its share token address in any case, and by nothing else', () => {
+    for (const entry of registry.strategies) {
+      expect(getStrategyVault(BASE_SEPOLIA, entry.vault.address.toLowerCase())).toBe(entry)
+      expect(getStrategyVault(BASE_SEPOLIA, upperHex(entry.vault.address))).toBe(entry)
+      expect(getStrategyVault(BASE_SEPOLIA, entry.strategy)).toBeUndefined()
+      expect(getStrategyVault(42161, entry.vault.address)).toBeUndefined()
+    }
+    expect(getStrategyVault(BASE_SEPOLIA, unknown)).toBeUndefined()
+    expect(getStrategyVault(BASE_SEPOLIA, '')).toBeUndefined()
   })
 })
 

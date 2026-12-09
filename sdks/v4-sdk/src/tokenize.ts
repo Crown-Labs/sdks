@@ -21,7 +21,27 @@ export interface KittycornDeployment {
   universalRouter: string
   quoter: string
   tokens: KittycornTokenizePair[]
+  /** Keeper-managed strategy vaults. Nothing on chain lists them, so this is the list applications trust. */
+  strategies: KittycornStrategyVault[]
 }
+
+export type KittycornStrategyPolicy = 'downtrend-hedge' | 'trend-long' | 'hold'
+
+export interface KittycornStrategyVault {
+  /** Vault share token: ERC-4626 deposits with ERC-7540 asynchronous redemption. */
+  vault: Token
+  /** Strategy account that holds the vault's Bank position. */
+  strategy: string
+  policy: KittycornStrategyPolicy
+  /** Deposit asset. */
+  asset: Token
+  /** Exposure (market) token. */
+  market: Token
+}
+
+const USDC = new Token(84532, '0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f', 6, 'USDC')
+const USDT = new Token(84532, '0x0a215D8ba66387DCA84B284D18c3B4ec3de6E54a', 6, 'USDT')
+const WETH = new Token(84532, '0x4200000000000000000000000000000000000006', 18, 'WETH')
 
 /** Current Kittycorn deployment. Legacy rebasing deployments are intentionally unsupported. */
 export const KITTYCORN_BASE_SEPOLIA: KittycornDeployment = {
@@ -35,16 +55,40 @@ export const KITTYCORN_BASE_SEPOLIA: KittycornDeployment = {
   quoter: '0xe1218f27deD25B7C60C043102F8E6574a2Da24DC',
   tokens: [
     {
-      underlying: new Token(84532, '0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f', 6, 'USDC'),
+      underlying: USDC,
       tokenize: new Token(84532, '0x952E7D89639433d0Ba55Eb6691a40dA24E50fB80', 6, 'tUSDC'),
     },
     {
-      underlying: new Token(84532, '0x0a215D8ba66387DCA84B284D18c3B4ec3de6E54a', 6, 'USDT'),
+      underlying: USDT,
       tokenize: new Token(84532, '0x2aDeB1dc04A1E764A79Dac93012156B4a5932d5D', 6, 'tUSDT'),
     },
     {
-      underlying: new Token(84532, '0x4200000000000000000000000000000000000006', 18, 'WETH'),
+      underlying: WETH,
       tokenize: new Token(84532, '0x51d038233600bF873533893fDcdce08FabCCC627', 18, 'tWETH'),
+    },
+  ],
+  // Share tokens have the asset's decimals plus six.
+  strategies: [
+    {
+      vault: new Token(84532, '0xa02b014B8F80eC09192549666a593224A9c4048a', 12, 'kcETHHEDGE'),
+      strategy: '0xe890Cb6886198b552cf75F8328c272451A269b28',
+      policy: 'downtrend-hedge',
+      asset: USDC,
+      market: WETH,
+    },
+    {
+      vault: new Token(84532, '0x9013ff23db6DaB69Bb951492e26defa3eC447b5E', 12, 'kcETHLONG'),
+      strategy: '0x135282C995d3161B889A34AbCb1227359A24fe6C',
+      policy: 'trend-long',
+      asset: USDC,
+      market: WETH,
+    },
+    {
+      vault: new Token(84532, '0x7A34Cd530BAF61235616276CEab81800f6536793', 12, 'kcETHHOLD'),
+      strategy: '0x660A46ea6cb3F57F3513eD36e7A55A093943917F',
+      policy: 'hold',
+      asset: USDT,
+      market: WETH,
     },
   ],
 }
@@ -74,6 +118,13 @@ export function getSupportUnderlyingByTokenize(chainId: number, token: Pick<Toke
 
 export function getSupportTokenizeByUnderlying(chainId: number, token: Pick<Token, 'address'>): Token | undefined {
   return findPair(chainId, token, 'underlying')?.tokenize
+}
+
+/** The registered strategy vault whose share token has this address, if any. */
+export function getStrategyVault(chainId: number, vault: string): KittycornStrategyVault | undefined {
+  if (!vault) return undefined
+  const address = vault.toLowerCase()
+  return getKittycornDeployment(chainId)?.strategies.find((s) => s.vault.address.toLowerCase() === address)
 }
 
 /** Conversion edges connect actual underlying/share currencies; they are not AMM liquidity. */
