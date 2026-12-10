@@ -70,22 +70,22 @@ export const KITTYCORN_BASE_SEPOLIA: KittycornDeployment = {
   // Share tokens have the asset's decimals plus six.
   strategies: [
     {
-      vault: new Token(84532, '0xa02b014B8F80eC09192549666a593224A9c4048a', 12, 'kcETHHEDGE'),
-      strategy: '0xe890Cb6886198b552cf75F8328c272451A269b28',
+      vault: new Token(84532, '0xA747A288a0DEebCfd074d9Fb1DfC337D06088312', 12, 'kcETHHEDGE'),
+      strategy: '0x392f0b23DDd32373DC81977Dd19Cd8E82208ee0f',
       policy: 'downtrend-hedge',
       asset: USDC,
       market: WETH,
     },
     {
-      vault: new Token(84532, '0x9013ff23db6DaB69Bb951492e26defa3eC447b5E', 12, 'kcETHLONG'),
-      strategy: '0x135282C995d3161B889A34AbCb1227359A24fe6C',
+      vault: new Token(84532, '0x9c9cc055F0A176aa4bf4Ae74736c25e152aDf0eb', 12, 'kcETHLONG'),
+      strategy: '0x7C16fcfBb2998365Fc8fCFb1DA31A415Dd6854b6',
       policy: 'trend-long',
       asset: USDC,
       market: WETH,
     },
     {
-      vault: new Token(84532, '0x7A34Cd530BAF61235616276CEab81800f6536793', 12, 'kcETHHOLD'),
-      strategy: '0x660A46ea6cb3F57F3513eD36e7A55A093943917F',
+      vault: new Token(84532, '0xC1D57B09428f17234e0436806e71BC9966010EE0', 12, 'kcETHHOLD'),
+      strategy: '0x7ef763F74F53C893267Db0cAb35eCE4b2E58Dc0e',
       policy: 'hold',
       asset: USDT,
       market: WETH,
