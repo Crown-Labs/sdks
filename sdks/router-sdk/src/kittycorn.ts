@@ -1,6 +1,6 @@
 import { defaultAbiCoder, Interface } from '@ethersproject/abi'
 import { Currency, Percent, TradeType, validateAndParseAddress as getAddress } from '@kittycorn-labs/sdk-core'
-import { encodeRouteToPath, isTokenizeConversion, KITTYCORN_BASE_SEPOLIA as config } from '@kittycorn-labs/v4-sdk'
+import { encodeRouteToPath, getKittycornDeployment, isTokenizeConversion } from '@kittycorn-labs/v4-sdk'
 import { Protocol } from './entities/protocol'
 import { Trade } from './entities/trade'
 import { RouteV4 } from './entities/route'
@@ -17,8 +17,9 @@ export function buildKittycornMethodParameters(
   options: KittycornSwapOptions,
   chainId: number
 ): KittycornMethodParameters {
-  if (chainId !== config.chainId || trade.inputAmount.currency.chainId !== chainId)
-    throw new Error('Kittycorn supports only Base Sepolia')
+  const config = getKittycornDeployment(chainId)
+  if (!config || trade.inputAmount.currency.chainId !== chainId)
+    throw new Error('Kittycorn has no deployment on this chain')
   const recipient = getAddress(options.recipient)
   // 0, 1 and 2 have special meaning to the V4 action router; never silently remap a recipient.
   if (/^0x0{39}[012]$/i.test(recipient)) throw new Error('Invalid Kittycorn recipient')
@@ -26,9 +27,14 @@ export function buildKittycornMethodParameters(
     throw new Error('Slippage must be between zero (inclusive) and 100% (exclusive)')
   if (trade.inputAmount.currency.isNative || trade.outputAmount.currency.isNative)
     throw new Error('Native ETH requires buildKittycornUniversalMethodParameters')
-  const input = config.tokens.find((t) => t.underlying.equals(trade.inputAmount.currency))
-  const output = config.tokens.find((t) => t.underlying.equals(trade.outputAmount.currency))
-  if (!input || !output || input === output)
+  // An end of the trade is an underlying, converted to or from its Tokenize share, or a pool token that trades as
+  // itself and has no share.
+  const end = (currency: Currency) =>
+    config.tokens.find((t) => t.underlying.equals(currency)) ??
+    config.poolTokens?.filter((t) => t.equals(currency)).map((t) => ({ underlying: t, tokenize: undefined }))[0]
+  const input = end(trade.inputAmount.currency)
+  const output = end(trade.outputAmount.currency)
+  if (!input || !output || input.underlying.equals(output.underlying))
     throw new Error('Kittycorn swaps require distinct supported underlying ERC20 tokens')
 
   const exactOutput = trade.tradeType === TradeType.EXACT_OUTPUT
@@ -48,12 +54,12 @@ export function buildKittycornMethodParameters(
     if (
       pools.length === 0 ||
       pools.slice(convertIn ? 1 : 0, convertOut ? -1 : undefined).some(isTokenizeConversion) ||
-      (convertIn && !route.currencyPath[1]!.equals(input.tokenize)) ||
-      (convertOut && !route.currencyPath[route.currencyPath.length - 2]!.equals(output.tokenize))
+      (convertIn && !(input.tokenize && route.currencyPath[1]!.equals(input.tokenize))) ||
+      (convertOut && !(output.tokenize && route.currencyPath[route.currencyPath.length - 2]!.equals(output.tokenize)))
     )
       throw new Error('Kittycorn conversions must be at route endpoints')
-    settle.add(convertIn ? input.tokenize.address : input.underlying.address)
-    take.add(convertOut ? output.tokenize.address : output.underlying.address)
+    settle.add(convertIn ? input.tokenize!.address : input.underlying.address)
+    take.add(convertOut ? output.tokenize!.address : output.underlying.address)
     const amount = exactOutput ? swap.outputAmount : swap.inputAmount
     // Allocate rounding across split legs so their limits sum to the trade's
     // aggregate minimum. Independently rounding each leg loses up to n - 1 units.

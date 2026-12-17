@@ -10,7 +10,7 @@ import {
 
 import { Route } from '@kittycorn-labs/v4-sdk'
 
-/** Base Sepolia's Kittycorn extension. The Universal Router address is supplied after deployment. */
+/** Kittycorn's extension of the Universal Router. Its address is the deployment's `universalRouter`. */
 export type KittycornUniversalSwapOptions = KittycornSwapOptions & {
   universalRouter: string
   deadline: number

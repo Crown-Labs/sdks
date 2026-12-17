@@ -8,6 +8,7 @@ import {
   getSupportUnderlyingByTokenize,
   getTokenizePairs,
   isTokenizeConversion,
+  KITTYCORN_BASE as base,
   KITTYCORN_BASE_SEPOLIA as registry,
 } from './tokenize'
 
@@ -80,6 +81,42 @@ describe('strategy vaults', () => {
     }
     expect(getStrategyVault(BASE_SEPOLIA, unknown)).toBeUndefined()
     expect(getStrategyVault(BASE_SEPOLIA, '')).toBeUndefined()
+  })
+})
+
+describe('the deployment on the fork of Base', () => {
+  test('is found by chain id 8453, with its three Tokenize pairs', () => {
+    expect(getKittycornDeployment(8453)).toBe(base)
+    expect(base.tokens.map((t) => [t.underlying.symbol, t.tokenize.symbol, t.tokenize.decimals])).toEqual([
+      ['USDC', 'tUSDC', 6],
+      ['WETH', 'tWETH', 18],
+      ['cbBTC', 'tcbBTC', 8],
+    ])
+    expect(getTokenizePairs(8453)).toHaveLength(3)
+  })
+
+  test('names the token without a Tokenize vault, which is neither an underlying nor a share', () => {
+    const [rainbow] = base.poolTokens!
+    expect([rainbow.symbol, rainbow.decimals]).toEqual(['RAINBOW', 18])
+    expect(getSupportTokenizeByUnderlying(8453, rainbow)).toBeUndefined()
+    expect(getSupportUnderlyingByTokenize(8453, rainbow)).toBeUndefined()
+  })
+
+  test('lists seven vaults on USDC, one of them on the single-collateral policy', () => {
+    expect(base.strategies.map((s) => [s.vault.symbol, s.policy, s.market.symbol])).toEqual([
+      ['kcBTCLONG', 'trend-long', 'cbBTC'],
+      ['kcETHLONG', 'trend-long', 'WETH'],
+      ['kcBTCHOLD', 'hold', 'cbBTC'],
+      ['kcETHHOLD', 'hold', 'WETH'],
+      ['kcBTCHEDGE', 'downtrend-hedge', 'cbBTC'],
+      ['kcETHHEDGE', 'downtrend-hedge', 'WETH'],
+      ['kcRAINBOWBTCHEDGE', 'single-collateral-hedge', 'cbBTC'],
+    ])
+    expect(base.strategies.every((s) => s.asset.symbol === 'USDC' && s.vault.decimals === 12)).toBe(true)
+    const addresses = base.strategies.flatMap((s) => [s.vault.address, s.strategy])
+    expect(new Set(addresses.map((a) => a.toLowerCase())).size).toBe(14)
+    expect(getStrategyVault(8453, base.strategies[6].vault.address)).toBe(base.strategies[6])
+    expect(getStrategyVault(BASE_SEPOLIA, base.strategies[6].vault.address)).toBeUndefined()
   })
 })
 
