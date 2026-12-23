@@ -87,3 +87,5 @@ Ethers v5 currently pins a vulnerable WebSocket dependency. Applications consumi
 Run `npm install` and `npm audit` after adding it. This repository already applies the override. A clean consumer install was checked with the same setting. It must remain until upstream Ethers v5 updates its pin or the integration migrates to a compatible replacement.
 
 A Low advisory remains in Ethers v5's transitive `elliptic` dependency ([GHSA-848j-6mx2-7j84](https://github.com/advisories/GHSA-848j-6mx2-7j84)); upstream reports no patched version. Our production code builds quotes/calldata and uses external RPC signers; it does not generate ECDSA signatures from user private keys. This is a scope assessment, not a fix or a zero-vulnerability claim. Do not use Ethers v5 local-wallet signing as a workaround for deployment keystores.
+
+Before publishing a registry update, run `bun run g:check-deployment <confirmed-manifest.json>` once for Base Sepolia and once for the Base fork. Verify the Universal Router against its separate deployment receipt. On Base Sepolia read each vault’s `strategy()` on-chain because that manifest contains only vault addresses.
